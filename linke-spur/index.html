@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Linke Spur</title>
+<meta name="claude:search" content="Motorrad-Simulator im Browser: Superbike auf der deutschen Autobahn, gesehen durch eine Helmkamera. Freie Uhrzeit mit echtem Sonnenstand, Wetter, Nebel, Regen, Verkehr, Tunnel, Blitzer. Echte Videokompression, Sensorrauschen, live berechneter Vierzylinder. Über 40 Einstellungen, Ansicht ohne Oberfläche und ein Immersion-Modus mit Warnhinweis.">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<style>
+@font-face{font-family:DINish;font-weight:400;font-display:block;src:url(schrift/dinish-latin-400-normal.woff2) format("woff2")}
+@font-face{font-family:DINish;font-weight:700;font-display:block;src:url(schrift/dinish-latin-700-normal.woff2) format("woff2")}
+:root{--ol:env(safe-area-inset-left);--or:env(safe-area-inset-right);--oo:env(safe-area-inset-top);--ou:env(safe-area-inset-bottom);--blau:#0a3f8f;--nacht:#060a11;--grau:#b6c1cd;--strich:rgba(255,255,255,.22)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+html,body{margin:0;height:100%;overflow:hidden;background:#000;color:#fff;font:17px/1.4 DINish,"DIN Alternate",sans-serif;overscroll-behavior:none;-webkit-user-select:none;user-select:none;touch-action:none;color-scheme:dark}
+#bild,#feld{position:fixed;inset:0;width:100%;height:100%;display:block}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;min-height:44px;touch-action:manipulation}
+button:focus-visible,input:focus-visible,label:focus-within{outline:3px solid #ffd23c;outline-offset:2px}
+.schild{display:inline-block;background:var(--blau);border:4px solid #fff;outline:3px solid var(--blau);border-radius:14px;padding:8px 22px 10px;font-weight:700;font-size:42px;line-height:1;margin:0}
+#lade{position:fixed;inset:0;display:grid;place-content:center;justify-items:center;text-align:center;padding:24px;background:#04060a;z-index:9}
+#lade p{margin:18px 0 0;color:var(--grau);max-width:34em}
+#balken{width:220px;height:6px;border-radius:3px;background:#1a222e;margin-top:14px;overflow:hidden}
+#balken i{display:block;height:100%;width:0;background:#fff;transition:width .2s}
+#start{position:fixed;inset:0;display:flex;flex-direction:column;justify-content:flex-end;align-items:flex-start;gap:14px;padding:calc(var(--oo) + 16px) calc(var(--or) + 24px) calc(var(--ou) + 22px) calc(var(--ol) + 24px);background:linear-gradient(to top,rgba(2,4,8,.88),rgba(2,4,8,.42) 50%,rgba(2,4,8,0) 82%);transition:opacity .45s}
+#start.weg{opacity:0;pointer-events:none}
+#start p{margin:0;max-width:33em;text-shadow:0 1px 6px #000}
+.haupt{background:#fff;color:#0a2a63;font-weight:700;font-size:21px;border-radius:12px;padding:11px 30px;min-height:54px}
+.haupt:disabled{opacity:.6}
+.neben{border:2px solid rgba(255,255,255,.75);border-radius:12px;padding:9px 22px;min-height:54px;font-weight:700;background:rgba(4,8,14,.45)}
+.reihe{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.wahl{display:flex;flex-wrap:wrap;gap:8px}
+.wahl button{border-radius:10px;padding:7px 15px;background:rgba(18,26,38,.78);border:1.5px solid var(--strich)}
+.wahl button[aria-pressed=true]{background:var(--blau);border-color:#fff;font-weight:700}
+#lichter{max-width:100%;flex-wrap:nowrap;overflow-x:auto;touch-action:pan-x;scrollbar-width:none;padding:2px}
+#lichter button{white-space:nowrap}
+.regler{display:grid;grid-template-columns:1fr auto;gap:0 14px;align-items:baseline;padding:7px 0}
+.regler output{font-weight:700;font-variant-numeric:tabular-nums}
+.regler input{grid-column:1/-1}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:40px;margin:0;background:transparent;touch-action:pan-y;cursor:pointer}
+input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:3px;background:linear-gradient(to right,#fff var(--w,50%),rgba(255,255,255,.26) var(--w,50%))}
+input[type=range]::-moz-range-track{height:6px;border-radius:3px;background:rgba(255,255,255,.26)}
+input[type=range]::-moz-range-progress{height:6px;border-radius:3px;background:#fff}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:26px;height:26px;border-radius:50%;background:#fff;margin-top:-10px;border:0;box-shadow:0 1px 5px rgba(0,0,0,.6)}
+input[type=range]::-moz-range-thumb{width:26px;height:26px;border-radius:50%;background:#fff;border:0}
+#startzeit{width:min(560px,100%)}
+#leiste{position:fixed;top:calc(var(--oo) + 10px);right:calc(var(--or) + 12px);display:none;gap:8px;opacity:.6}
+.faehrt #leiste{display:flex}
+#leiste button,#gangwahl button{width:48px;height:48px;border-radius:50%;background:rgba(8,12,18,.42);border:1.5px solid rgba(255,255,255,.4);display:grid;place-items:center;padding:0}
+#leiste button[aria-pressed=true]{background:#1f5bd8;border-color:#fff}
+#gangwahl{position:fixed;left:calc(var(--ol) + 14px);top:calc(var(--oo) + 10px);display:flex;gap:10px;opacity:.75;font-weight:700;font-size:24px}
+.griff{position:fixed;left:0;top:0;width:0;height:0;pointer-events:none;opacity:0;transition:opacity .18s}
+.griff.an{opacity:.42}
+.griff::before{content:"";position:absolute;left:-46px;top:-46px;width:92px;height:92px;border-radius:50%;border:2px solid #fff}
+.griff i{position:absolute;left:-22px;top:-22px;width:44px;height:44px;border-radius:50%;background:#fff}
+#hinweis{position:fixed;inset:auto 0 calc(var(--ou) + 18px);display:flex;justify-content:space-around;pointer-events:none;transition:opacity .6s;text-align:center;text-shadow:0 0 8px #000,0 1px 3px #000}
+#hinweis.weg{opacity:0}
+#hinweis b{display:block;font-size:20px}
+#meldung{position:fixed;left:50%;top:calc(var(--oo) + 16px);transform:translateX(-50%);background:rgba(4,6,10,.8);border-radius:10px;padding:9px 18px;opacity:0;transition:opacity .25s;pointer-events:none;text-align:center;font-weight:700;max-width:80vw}
+#meldung.an{opacity:1}
+/* Ohne Oberfläche: alles weg, was nicht Kamera ist */
+.pur #leiste,.pur #gangwahl,.pur .griff,.pur #hinweis,.pur #meldung,.pur #stempel{display:none!important}
+.pur.wach #leiste{display:flex!important}
+#stempel{position:fixed;left:calc(var(--ol) + 26px);bottom:calc(var(--ou) + 14px);font:700 19px/1.2 DINish,sans-serif;letter-spacing:.06em;color:#f3f3ee;opacity:.85;text-shadow:0 0 2px #000,0 0 3px #000;filter:blur(.35px);pointer-events:none;white-space:pre}
+#tafel{position:fixed;top:0;bottom:0;right:0;width:min(460px,64vw);display:flex;flex-direction:column;background:rgba(5,9,15,.86);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);z-index:5;padding:calc(var(--oo) + 10px) calc(var(--or) + 16px) 0 18px}
+#tafel header{display:flex;gap:14px;white-space:nowrap;font-size:16px;align-items:center;justify-content:space-between}
+#tafel header .haupt{min-height:46px;font-size:18px;padding:7px 22px}
+#reiter{display:flex;gap:2px;overflow-x:auto;touch-action:pan-x;scrollbar-width:none;margin:8px -4px 0;border-bottom:1.5px solid var(--strich)}
+#reiter button{padding:6px 11px;color:var(--grau);white-space:nowrap;border-bottom:3px solid transparent;margin-bottom:-1.5px}
+#reiter button[aria-selected=true]{color:#fff;font-weight:700;border-color:#fff}
+#inhalt{flex:1;overflow-y:auto;touch-action:pan-y;-webkit-overflow-scrolling:touch;padding:8px 6px calc(var(--ou) + 26px) 2px;scrollbar-width:thin}
+#inhalt .feldname{padding:9px 0 6px}
+#inhalt .still{color:var(--grau);font-size:15px;margin:6px 0 10px}
+.schalter{display:flex;justify-content:space-between;align-items:center;gap:14px;min-height:48px;cursor:pointer}
+.schalter input{position:absolute;opacity:0;width:1px;height:1px}
+.schalter i{flex:none;width:52px;height:30px;border-radius:15px;background:rgba(255,255,255,.22);position:relative;transition:background .15s}
+.schalter i::after{content:"";position:absolute;left:3px;top:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:transform .15s}
+.schalter input:checked+i{background:#2f74e6}
+.schalter input:checked+i::after{transform:translateX(22px)}
+.voll{position:fixed;inset:0;z-index:7;background:rgba(3,5,9,.97);overflow-y:auto;touch-action:pan-y;padding:calc(var(--oo) + 22px) calc(var(--or) + 26px) calc(var(--ou) + 26px) calc(var(--ol) + 26px)}
+.voll>div{max-width:640px;margin:0 auto}
+.voll h2{font-size:28px;line-height:1.15;margin:0 0 12px}
+.voll p{margin:0 0 12px;color:#dde4ea;max-width:36em}
+.voll .reihe{margin-top:18px}
+#vorsicht{border-left:4px solid #ffd23c;padding-left:16px}
+.haken{display:flex;gap:12px;align-items:center;min-height:48px;cursor:pointer}
+.haken input{width:26px;height:26px;accent-color:#2f74e6;flex:none}
+#ende{background:#000;display:grid;align-items:center}
+#ende p{font-size:20px;color:#e8ecef;opacity:0;transition:opacity 1.6s}
+#ende p.da,#ende .reihe.da{opacity:1}
+#ende .leise{color:#9aa5b0;font-size:17px}
+#ende .reihe{opacity:0;transition:opacity 1.6s}
+.maus{display:none}
+@media (hover:hover) and (pointer:fine){.touch{display:none}.maus{display:inline}}
+@media (max-height:460px){.schild{font-size:31px}#start{gap:9px;padding-bottom:calc(var(--ou) + 12px)}.haupt,.neben{min-height:48px;font-size:18px;padding:8px 24px}#start p{font-size:16px}#startzeit{padding:0}}
+@media (orientation:portrait){#tafel{top:auto;left:0;width:100%;height:58%;padding:14px 18px 0;border-radius:18px 18px 0 0}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<canvas id="bild" aria-label="Blick aus der Helmkamera auf die Autobahn"></canvas>
+<div id="stempel" hidden aria-hidden="true"></div>
+<div id="feld"></div>
+<div id="gl" class="griff" aria-hidden="true"><i></i></div>
+<div id="gr" class="griff" aria-hidden="true"><i></i></div>
+<div id="leiste"><button id="licht" aria-label="Lichthupe und Fernlicht" aria-pressed="false"><svg width="26" height="20" viewBox="0 0 26 20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M14 2c7 0 10 4 10 8s-3 8-10 8c-2-4-2-12 0-16zM10 3H2M9 8H1M9 12H1M10 17H2"/></svg></button><button id="menue" aria-label="Einstellungen"><svg width="22" height="18" viewBox="0 0 22 18" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M1 2h20M1 9h20M1 16h20"/></svg></button></div>
+<div id="gangwahl" hidden><button id="runter" aria-label="Runterschalten">−</button><button id="hoch" aria-label="Hochschalten">+</button></div>
+<div id="hinweis" hidden><span><span class="touch"><b>Linker Daumen</b>zur Seite: Schräglage</span><span class="maus"><b>A und D</b>Schräglage</span></span><span><span class="touch"><b>Rechter Daumen</b>hoch: Gas, runter: Bremse</span><span class="maus"><b>W und S</b>Gas und Bremse</span></span></div>
+<div id="meldung" role="status"></div>
+<section id="start" hidden>
+  <h1 class="schild">Linke Spur</h1>
+  <p>Superbike, A 2 Richtung Hannover, Helmkamera. Am besten quer und mit Kopfhörern.</p>
+  <div id="lichter" class="wahl" role="group" aria-label="Licht und Wetter"></div>
+  <label id="startzeit" class="regler"><span>Uhrzeit</span><output></output><input type="range" data-r="zeit" min="0" max="23.98" step="0.05"></label>
+  <div class="reihe"><button id="los" class="haupt">Motor starten</button><button id="immer" class="neben">Immersion</button><button id="mehr" class="neben">Einstellungen</button></div>
+</section>
+<section id="tafel" role="dialog" aria-label="Einstellungen" hidden><header><button id="weiter" class="haupt">Weiterfahren</button><button id="ohne">Ohne Oberfläche</button><button id="zurueck">Zurücksetzen</button></header><div id="reiter" role="tablist"></div><div id="inhalt"></div></section>
+<section id="warnung" class="voll" role="dialog" aria-labelledby="wt" hidden><div>
+  <h2 id="wt">Immersion</h2>
+  <p>Keine Anzeige, keine Hilfen, kein Neustart. Du fährst nach Hause, und dort wartet jemand auf dich.</p>
+  <div id="vorsicht"><p>Diese Fahrt kann sich sehr echt anfühlen und ein echtes Verantwortungsgefühl auslösen: Anspannung, Herzklopfen, nach einem Unfall auch Schuldgefühle.</p>
+  <p>Sie ist nichts für dich, wenn du selbst einen Unfall erlebt oder jemanden so verloren hast, wenn es dir gerade nicht gut geht oder wenn dir bei wackelnden Bildern schlecht wird. Dann nimm die normale Fahrt.</p></div>
+  <p>Ein Unfall beendet die Fahrt endgültig. Gezeigt wird er nicht. Abbrechen geht jederzeit: <span class="touch">zweimal schnell auf den oberen Bildrand tippen.</span><span class="maus">Esc drücken.</span></p>
+  <label class="haken"><input type="checkbox" id="gelesen"><span>Ich habe das gelesen und möchte trotzdem fahren.</span></label>
+  <div class="reihe"><button id="immerlos" class="haupt" disabled>Losfahren</button><button id="lieber" class="neben">Lieber nicht</button></div>
+</div></section>
+<section id="abbruch" class="voll" role="dialog" aria-labelledby="at" hidden><div>
+  <h2 id="at">Fahrt abbrechen?</h2>
+  <p>Das ist völlig in Ordnung.</p>
+  <div class="reihe"><button id="raus" class="haupt">Fahrt beenden</button><button id="bleib" class="neben">Weiterfahren</button></div>
+</div></section>
+<section id="ende" class="voll" aria-live="polite" hidden><div></div></section>
+<div id="lade"><h1 class="schild">Linke Spur</h1><p id="ladeText" role="status">Wird geladen</p><div id="balken" aria-hidden="true"><i></i></div></div>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>

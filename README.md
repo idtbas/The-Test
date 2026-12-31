@@ -14,6 +14,15 @@ räumlichem Sound-Design. Optimiert für iPad Pro mit Tastatur und Maus.
 
 **Live:** https://idtbas.github.io/The-Test/mech/ · Details in [`mech/KONZEPT.md`](mech/KONZEPT.md)
 
+## Linke Spur (Motorrad auf der Autobahn)
+
+Ein drittes Projekt im selben Repository: Fahrt auf einem Superbike über die A 2, gesehen durch
+eine Helmkamera mit Rauschen, Überstrahlung und Videokompression. Mit Tageszeit, Wetter,
+Ansicht ohne Oberfläche und Immersionsmodus. Läuft auf iPhone, iPad und am Desktop (WebGL 2).
+
+**Live:** https://idtbas.github.io/The-Test/linke-spur/ · Lizenzen in
+[`linke-spur/bilder/LIZENZEN.txt`](linke-spur/bilder/LIZENZEN.txt)
+
 ## Was man einstellen kann
 
 | Bereich | Möglichkeiten |

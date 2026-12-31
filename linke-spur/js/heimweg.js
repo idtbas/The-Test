@@ -1,0 +1,11 @@
+// Immersion: eine Fahrt nach Hause, ohne Anzeige und ohne zweiten Versuch
+import { uhr } from './regler.js';
+const LANG = 14, kl = (x, a, b) => Math.min(b, Math.max(a, x));
+export class Heimweg {
+  constructor(o) { Object.assign(this, { km: 0, vMax: 0, nah: 999, puls: .15, i: 0, post: null, postT: 0, postAn: 0, start: o.stunde, spaet: o.stunde > 17 && o.stunde < 23.5, nass: o.regen > .1, nebel: o.nebel > .3 }); const N = 'Zuhause';
+    this.liste = [[.7, [N, 'Bist du schon los?']], [3.2, this.nass ? [N, 'Hier schüttet es gerade.', 'Fahr langsam, ja?'] : this.nebel ? [N, 'Draußen sieht man kaum was.', 'Fahr langsam, ja?'] : [N, 'Essen ist im Ofen.', 'Lass dir Zeit.']], [6.4, this.spaet ? [N, 'Die Kleine will erst schlafen,', 'wenn du da bist.'] : [N, 'Die Kleine malt dir gerade', 'ein Bild.']], [10.2, [N, 'Wir warten auf dich.']], [12.8, this.spaet ? [N, 'Ich hab dir das Licht', 'draußen angelassen.'] : [N, 'Ich hör schon mal', 'auf der Straße hin.']]]; }
+  // ereignis: Beinahe-Unfall 0..1
+  takt(dt, v, vorn, beinahe) { this.km += v*dt/1000; this.vMax = Math.max(this.vMax, v); if (v > 15 && vorn < this.nah) this.nah = vorn; const ziel = kl(.12 + Math.max(0, v - 42)/75 + (v > 15 && vorn < v*.35 ? .28 : 0), 0, .85); if (beinahe) this.puls = Math.min(1, this.puls + .30*beinahe); this.puls += (ziel - this.puls)*(1 - Math.exp(-dt*(ziel > this.puls ? .35 : .09)));
+    if (this.i < this.liste.length && this.km > this.liste[this.i][0]) { this.post = this.liste[this.i++][1]; this.postT = 8.5; this.neu = true; } this.postT -= dt; this.postAn += ((this.postT > 0 ? 1 : 0) - this.postAn)*(1 - Math.exp(-dt*7)); return this.km >= LANG; }
+  ende(unfall, stunde) { const h = uhr(stunde), abst = this.nah < 900 ? ` Kleinster Abstand nach vorn: ${Math.max(1, Math.round(this.nah))} Meter.` : ''; return unfall ? [[3.2, `Die Aufnahme endet hier. ${h} Uhr.`], [7.5, 'Eine neue Nachricht. Zuhause: „Wo bleibst du?“'], [12.5, 'Das war eine Simulation, und niemandem ist etwas passiert. Draußen gibt es keinen Neustart, deshalb gibt es hier auch keinen.', 1], [15, 'Wenn dich das gerade beschäftigt, leg das Gerät kurz weg oder erzähl jemandem davon.', 1]] : [[1.2, `Angekommen, ${h} Uhr.`], [4, `Schnellste Stelle: ${Math.round(this.vMax*3.6)} km/h.${abst}`, 1], [7.5, this.spaet ? 'Das Licht draußen ist noch an.' : 'Die Tür geht auf, bevor du klingelst.']]; }
+}
